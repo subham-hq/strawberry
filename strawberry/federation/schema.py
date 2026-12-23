@@ -182,8 +182,12 @@ class Schema(BaseSchema):
     ) -> list[FederationAny]:
         results = []
 
-        for representation in representations:
-            type_name = representation.pop("__typename")  # type: ignore[attr-defined]
+        for representation in cast("list[dict[str, Any]]", representations):
+            # The representations belong to the variables of the request, so we can't
+            # change them: other `_entities` fields can use the same variable, and
+            # extensions can read it after the operation
+            kwargs = representation.copy()
+            type_name = kwargs.pop("__typename")
             type_ = self.schema_converter.type_map[type_name]
 
             definition = cast("StrawberryObjectDefinition", type_.definition)
@@ -192,14 +196,13 @@ class Schema(BaseSchema):
                 resolve_reference = definition.origin.resolve_reference
 
                 func_args = get_func_args(resolve_reference)
-                kwargs = representation
 
                 # TODO: use the same logic we use for other resolvers
                 if "info" in func_args:
-                    kwargs["info"] = info  # type: ignore[index]
+                    kwargs["info"] = info
 
                 try:
-                    result = resolve_reference(**kwargs)  # type: ignore[arg-type]
+                    result = resolve_reference(**kwargs)
                 except Exception as e:  # noqa: BLE001
                     result = e
             else:
@@ -210,7 +213,7 @@ class Schema(BaseSchema):
 
                 try:
                     result = convert_argument(
-                        representation,
+                        kwargs,
                         type_=definition.origin,
                         scalar_registry=scalar_registry,
                         config=config,
