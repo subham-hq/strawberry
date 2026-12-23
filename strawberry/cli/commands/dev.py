@@ -1,6 +1,6 @@
 import os
 import sys
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated
 
 import rich
@@ -11,7 +11,7 @@ from strawberry.cli.constants import DEV_SERVER_SCHEMA_ENV_VAR_KEY
 from strawberry.cli.utils import load_schema
 
 
-class LogLevel(str, Enum):
+class LogLevel(StrEnum):
     critical = "critical"
     error = "error"
     warning = "warning"
@@ -24,8 +24,16 @@ class LogLevel(str, Enum):
 def dev(
     schema: str,
     host: Annotated[
-        str, typer.Option("-h", "--host", help="Host to bind the server to.")
-    ] = "0.0.0.0",  # noqa: S104
+        str,
+        typer.Option(
+            "-h",
+            "--host",
+            help=(
+                "Host to bind the server to. Defaults to the loopback interface; "
+                "pass 0.0.0.0 to accept connections from other machines."
+            ),
+        ),
+    ] = "127.0.0.1",
     port: Annotated[
         int, typer.Option("-p", "--port", help="Port to bind the server to.")
     ] = 8000,

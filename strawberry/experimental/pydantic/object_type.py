@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import dataclasses
-import sys
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -94,13 +93,11 @@ def _build_dataclass_creation_fields(  # noqa: PLR0917
             deprecation_reason=(
                 existing_field.deprecation_reason if existing_field else None
             ),
-            permission_classes=(
-                existing_field.permission_classes if existing_field else []
-            ),
             directives=existing_field.directives if existing_field else (),
-            extensions=existing_field.extensions if existing_field else [],
             metadata=existing_field.metadata if existing_field else {},
         )
+        if existing_field:
+            strawberry_field._copy_guards(existing_field)
 
     return DataclassCreationFields(
         name=field.name,
@@ -185,7 +182,7 @@ def type(
         )
 
         wrapped = _wrap_dataclass(cls)
-        extra_strawberry_fields = _get_fields(wrapped, {})
+        extra_strawberry_fields = _get_fields(wrapped, {}, is_input=is_input)
         extra_fields = cast("list[dataclasses.Field]", extra_strawberry_fields)
         private_fields = get_private_fields(wrapped)
 
@@ -244,22 +241,12 @@ def type(
         if hasattr(cls, "resolve_reference"):
             namespace["resolve_reference"] = cls.resolve_reference
 
-        kwargs: dict[str, object] = {}
-
-        # Python 3.10.1 introduces the kw_only param to `make_dataclass`.
-        # If we're on an older version then generate our own custom init function
-        # Note: Python 3.10.0 added the `kw_only` param to dataclasses, it was
-        # just missed from the `make_dataclass` function:
-        # https://github.com/python/cpython/issues/89961
-        if sys.version_info >= (3, 10, 1):
-            kwargs["kw_only"] = dataclasses.MISSING
-
         cls = dataclasses.make_dataclass(
             cls.__name__,
             [field.to_tuple() for field in all_model_fields],
             bases=cls.__bases__,
             namespace=namespace,
-            **kwargs,  # type: ignore
+            kw_only=dataclasses.MISSING,  # type: ignore
         )
 
         _process_type(

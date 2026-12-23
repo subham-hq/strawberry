@@ -50,7 +50,7 @@ strawberry dev app
 ```
 
 Open the dev server by clicking on the following link:
-[http://0.0.0.0:8000/graphql](http://0.0.0.0:8000/graphql)
+[http://127.0.0.1:8000/graphql](http://127.0.0.1:8000/graphql)
 
 This will open GraphiQL where you can test the API.
 
@@ -136,5 +136,3 @@ pre-commit install
 
 The code in this project is licensed under MIT license. See [LICENSE](./LICENSE)
 for more information.
-
-![Recent Activity](https://images.repography.com/0/strawberry-graphql/strawberry/recent-activity/d751713988987e9331980363e24189ce.svg)

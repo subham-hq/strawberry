@@ -1,16 +1,5 @@
 ---
 release type: patch
-social_messages:
-  x: >-
-    {project_name} {version} is out! This release fixes federated queries using
-    the same representations in multiple `_entities` fields, like the ones Apollo
-    Router sends for `@fromContext`. 🍓 https://strawberry.rocks/release/{version}
-  linkedin: >-
-    {project_name} {version} is out. This release fixes federated queries
-    returning no data when multiple `_entities` fields use the same
-    representations, which is what Apollo Router sends when entities get different
-    values for a `@fromContext` argument. Resolving entities also no longer
-    changes the variables of the request.
 ---
 
 This release fixes federated queries returning no data when multiple `_entities`

@@ -34,9 +34,20 @@ Your `has_permission` method should check if this request has permission to
 access the field. Note that the `has_permission` method can also be
 asynchronous.
 
-If the `has_permission` method returns a truthy value then the field access will
-go ahead. Otherwise, an error will be raised using the `message` class
+If the `has_permission` method returns `True` then the field access will go
+ahead. If it returns `False`, an error will be raised using the `message` class
 attribute.
+
+`has_permission` must return a boolean (or, when it is asynchronous, resolve to
+one). Any other value, including truthy values like a user object and `None`,
+raises an error instead of being evaluated for truthiness, so a permission can
+never grant access by accident. Use `bool(...)` or an explicit comparison when
+your check produces some other value:
+
+```python
+def has_permission(self, source: typing.Any, info: strawberry.Info, **kwargs) -> bool:
+    return info.context.user is not None
+```
 
 Take a look at our [Dealing with Errors Guide](/docs/guides/errors) for more
 information on how errors are handled.
@@ -209,6 +220,48 @@ consider if it is possible to use alternative solutions like the `@skip` or
 `@include` directives to dynamically exclude fields from the query for users
 without permission. Check the GraphQL documentation for more information on
 [directives](https://graphql.org/learn/queries/#directives).
+
+## Inherited fields
+
+A field inherited from a parent type or interface keeps its permission classes
+and extensions. An override declared with `strawberry.field()`, or with a
+resolver, keeps them too, unless it passes its own:
+
+```python
+import strawberry
+
+
+@strawberry.interface
+class Account:
+    email: str = strawberry.field(permission_classes=[IsAuthenticated])
+
+
+@strawberry.type
+class Company(Account):
+    # still requires IsAuthenticated
+    email: str = strawberry.field(description="Billing email")
+
+
+@strawberry.type
+class Newsletter(Account):
+    # replaces the permission classes, here removing them
+    email: str = strawberry.field(permission_classes=[])
+```
+
+Passing `permission_classes` replaces the inherited permission classes, and
+passing `extensions` replaces the inherited extensions, so `[]` removes them.
+Extensions are only kept when the override doesn't change the resolver of the
+field, as they can depend on it; otherwise Strawberry raises
+[`GuardedFieldOverrideError`](../errors/guarded-field-override.md) until the
+override passes `extensions`. A plain annotation like `email: str` can't
+override a field with permission classes or extensions, and raises the same
+error.
+
+When a type inherits a field from parents that declare it with different
+permission classes or extensions, Strawberry raises
+[`ConflictingInheritedFieldsError`](../errors/conflicting-inherited-fields.md)
+instead of picking one of them, so the type has to declare the field with the
+ones it should have.
 
 ## Customizable Error Handling
 
